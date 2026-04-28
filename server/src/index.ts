@@ -1,0 +1,49 @@
+import express from 'express';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import { equalAllocation, proportionalAllocation, priorityAllocation, workingSetAllocation } from './algorithms';
+import { runSimulation } from './simulationEngine';
+
+dotenv.config();
+
+const app = express();
+const PORT = process.env.PORT || 5000;
+
+app.use(cors());
+app.use(express.json());
+
+app.get('/health', (req, res) => {
+  res.json({ status: 'OK', message: 'Frame Allocation Simulator API is running' });
+});
+
+app.post('/simulate', (req, res) => {
+  const { totalFrames, processes, pageReferences, algorithm } = req.body;
+
+  let allocation;
+  switch (algorithm) {
+    case 'Equal':
+      allocation = equalAllocation(totalFrames, processes);
+      break;
+    case 'Proportional':
+      allocation = proportionalAllocation(totalFrames, processes);
+      break;
+    case 'Priority':
+      allocation = priorityAllocation(totalFrames, processes);
+      break;
+    case 'Dynamic':
+      allocation = workingSetAllocation(totalFrames, processes, pageReferences);
+      break;
+    default:
+      return res.status(400).json({ error: 'Invalid algorithm' });
+  }
+
+  const result = runSimulation(totalFrames, processes, allocation, pageReferences);
+  res.json({
+    allocation,
+    ...result
+  });
+});
+
+app.listen(PORT, () => {
+  console.log(`Server is running on port ${PORT}`);
+});

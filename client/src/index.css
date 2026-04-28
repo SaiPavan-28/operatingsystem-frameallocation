@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary-50: #eff6ff;
+  --color-primary-100: #dbeafe;
+  --color-primary-200: #bfdbfe;
+  --color-primary-300: #93c5fd;
+  --color-primary-400: #60a5fa;
+  --color-primary-500: #3b82f6;
+  --color-primary-600: #2563eb;
+  --color-primary-700: #1d4ed8;
+  --color-primary-800: #1e40af;
+  --color-primary-900: #1e3a8a;
+  --color-primary-950: #172554;
+}
+
+:root {
+  --bg-primary: #ffffff;
+  --bg-secondary: #f8fafc;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --accent: #0ea5e9;
+}
+
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-900 transition-colors duration-300;
+  }
+}
+
+@layer components {
+  .glass-card {
+    @apply bg-white/80 backdrop-blur-md border border-white/20 shadow-xl rounded-2xl;
+  }
+  
+  .premium-button {
+    @apply px-6 py-2 bg-primary-600 text-white rounded-lg font-medium shadow-lg hover:bg-primary-700 active:scale-95 transition-all duration-200;
+  }
+  
+  .input-field {
+    @apply w-full px-4 py-2 bg-slate-100 border-none rounded-lg focus:ring-2 focus:ring-primary-400 outline-none transition-all;
+  }
+}
+
+/* Animations for memory grid */
+.frame-hit {
+  animation: hit-pulse 0.5s ease-out;
+}
+
+.frame-fault {
+  animation: fault-pulse 0.5s ease-out;
+}
+
+@keyframes hit-pulse {
+  0% { transform: scale(1); background-color: theme('colors.green.400'); }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+@keyframes fault-pulse {
+  0% { transform: scale(1); background-color: theme('colors.red-400'); }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
