@@ -7,8 +7,9 @@ import AnalyticsDashboard from './components/AnalyticsDashboard';
 import AllocationInfo from './components/AllocationInfo';
 import LearningMode from './components/LearningMode';
 import ComparisonView from './components/ComparisonView';
+import MultiPolicyComparison from './components/MultiPolicyComparison';
 import { useVoiceCommands } from './hooks/useVoiceCommands';
-import { Activity, Brain, BarChart3, Moon, Sun, MessageSquare, Mic, Info, BookOpen, Download, LayoutPanelLeft, ArrowRightLeft, Save } from 'lucide-react';
+import { Activity, Brain, BarChart3, Moon, Sun, MessageSquare, Mic, Info, BookOpen, Download, LayoutPanelLeft, ArrowRightLeft, Save, Zap } from 'lucide-react';
 
 function App() {
   const [isDarkMode, setIsDarkMode] = useState(() => {
@@ -22,6 +23,9 @@ function App() {
   const [savedSimulations, setSavedSimulations] = useState<any[]>([]);
   const [showComparison, setShowComparison] = useState(false);
   const [comparisonPair, setComparisonPair] = useState<[any, any] | null>(null);
+  const [isComparingAll, setIsComparingAll] = useState(false);
+  const [allPoliciesResults, setAllPoliciesResults] = useState<Record<string, any>>({});
+  const [isBatchRunning, setIsBatchRunning] = useState(false);
 
   const [config, setConfig] = useState({
     totalFrames: 10,
@@ -82,6 +86,49 @@ function App() {
     } catch (err) {
       console.error("Simulation failed:", err);
       alert("Simulation Error. Please check backend connectivity.");
+    }
+  };
+
+  const runAllPolicies = async () => {
+    setIsBatchRunning(true);
+    const policies = [
+      { name: 'equal', policy: 'Equal', scope: 'Local' },
+      { name: 'proportional', policy: 'Proportional', scope: 'Local' },
+      { name: 'priority', policy: 'Priority', scope: 'Local' },
+      { name: 'global', policy: 'Global', scope: 'Global' },
+      { name: 'custom', policy: config.allocationPolicy, scope: 'Local' }
+    ];
+
+    try {
+      const parseRefs = (str: string) => {
+        return str.trim().split(/\s+/).map(ref => {
+          const [pid, pnum] = ref.split(':');
+          return { processId: pid, pageNumber: parseInt(pnum) || 0 };
+        });
+      };
+
+      const results: Record<string, any> = {};
+      const promises = policies.map(p => 
+        axios.post('http://localhost:5000/simulate', {
+          totalFrames: config.totalFrames,
+          processes: config.processes,
+          pageReferences: parseRefs(config.referenceString),
+          allocationPolicy: p.policy,
+          replacementAlgorithm: config.replacementAlgorithm,
+          replacementScope: p.scope as any
+        }).then(res => {
+          results[p.name] = res.data;
+        })
+      );
+
+      await Promise.all(promises);
+      setAllPoliciesResults(results);
+      setIsComparingAll(true);
+    } catch (err) {
+      console.error("Batch simulation failed:", err);
+      alert("Error running multi-policy simulation.");
+    } finally {
+      setIsBatchRunning(false);
     }
   };
 
@@ -208,11 +255,13 @@ function App() {
                 config={config}
                 onConfigChange={setConfig}
                 onStart={startSimulation}
+                onCompareAll={runAllPolicies}
                 onPause={() => setIsPaused(true)}
                 onReset={resetSimulation}
                 onNext={handleNextStep}
                 isPaused={isPaused}
                 isRunning={isRunning}
+                isBatchRunning={isBatchRunning}
               />
             </aside>
 
@@ -309,6 +358,28 @@ function App() {
                   result1={comparisonPair[0]} 
                   result2={comparisonPair[1]} 
                   onClose={() => setShowComparison(false)} 
+                />
+              )}
+
+              {isComparingAll && (
+                <MultiPolicyComparison 
+                  results={allPoliciesResults}
+                  onClose={() => setIsComparingAll(false)}
+                  onSelectPolicy={(key) => {
+                    const data = allPoliciesResults[key];
+                    setSimulationData(data);
+                    setCurrentStepIdx(data.steps.length - 1); // Jump to end of that policy result
+                    setIsComparingAll(false);
+                    // Update config to match the selected policy if it's one of the standard ones
+                    const policyMap: Record<string, string> = { 'equal': 'Equal', 'proportional': 'Proportional', 'priority': 'Priority', 'global': 'Global' };
+                    if (policyMap[key]) {
+                      setConfig(prev => ({ 
+                        ...prev, 
+                        allocationPolicy: policyMap[key], 
+                        replacementScope: key === 'global' ? 'Global' : 'Local' 
+                      }));
+                    }
+                  }}
                 />
               )}
 

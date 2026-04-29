@@ -1,26 +1,30 @@
 import React from 'react';
-import { Play, Pause, RotateCcw, SkipForward, Cpu, Layers, Hash, Zap, RefreshCw, Target } from 'lucide-react';
+import { Play, Pause, RotateCcw, SkipForward, Cpu, Layers, Hash, Zap, RefreshCw, Target, BarChart3 } from 'lucide-react';
 import ProcessInput from './ProcessInput';
 import { SAMPLE_TEST_CASES } from '../testCases';
 
 interface ControlPanelProps {
   onStart: () => void;
+  onCompareAll: () => void;
   onPause: () => void;
   onReset: () => void;
   onNext: () => void;
   isPaused: boolean;
   isRunning: boolean;
+  isBatchRunning?: boolean;
   onConfigChange: (config: any) => void;
   config: any;
 }
 
 const ControlPanel: React.FC<ControlPanelProps> = ({
   onStart,
+  onCompareAll,
   onPause,
   onReset,
   onNext,
   isPaused,
   isRunning,
+  isBatchRunning,
   onConfigChange,
   config
 }) => {
@@ -138,7 +142,11 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
       <div className="flex flex-col gap-3 mt-auto pt-6 border-t border-slate-100 dark:border-slate-800">
         <div className="flex gap-2">
           {!isRunning || isPaused ? (
-            <button onClick={onStart} className="premium-button flex-1 py-4 text-sm">
+            <button 
+              onClick={onStart} 
+              disabled={isBatchRunning}
+              className="premium-button flex-1 py-4 text-sm disabled:opacity-50"
+            >
               <Play size={18} fill="currentColor" /> {isPaused ? 'Resume Simulation' : 'Start Simulation'}
             </button>
           ) : (
@@ -146,6 +154,15 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
               <Pause size={18} fill="currentColor" /> Pause Simulation
             </button>
           )}
+          
+          <button 
+            onClick={onCompareAll}
+            disabled={isRunning || isBatchRunning}
+            className={`px-4 py-4 rounded-2xl transition-all flex items-center justify-center border text-white font-black text-[10px] uppercase tracking-widest gap-2 shadow-lg disabled:opacity-50 ${isBatchRunning ? 'bg-slate-400 border-slate-300' : 'bg-gradient-to-br from-indigo-600 to-violet-700 border-indigo-500 shadow-indigo-500/20 hover:scale-105 active:scale-95'}`}
+          >
+            <BarChart3 size={18} />
+            {isBatchRunning ? 'Running...' : 'Compare All'}
+          </button>
           
           <button 
             onClick={onNext} 
