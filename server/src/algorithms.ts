@@ -12,6 +12,7 @@ export interface AllocationResult {
 
 /**
  * Equal Allocation: Each process gets an equal number of frames.
+ * If remainder exists -> Assign extra frames to processes in order (P1 -> P2 -> ...)
  */
 export const equalAllocation = (totalFrames: number, processes: Process[]): AllocationResult[] => {
   const framesPerProcess = Math.floor(totalFrames / processes.length);
@@ -20,7 +21,6 @@ export const equalAllocation = (totalFrames: number, processes: Process[]): Allo
     framesAllocated: framesPerProcess
   }));
   
-  // Distribute leftover frames to first processes
   let leftover = totalFrames % processes.length;
   for (let i = 0; i < leftover; i++) {
     results[i].framesAllocated += 1;
@@ -31,114 +31,104 @@ export const equalAllocation = (totalFrames: number, processes: Process[]): Allo
 
 /**
  * Proportional Allocation: Frames distributed based on process size.
+ * Step 1: frames_i = (size_i / total_size) * total_frames
+ * Step 2: Take FLOOR of each allocation
+ * Step 3: Distribute remaining frames based on highest fractional value first.
+ * Tie -> larger size OR higher priority.
  */
 export const proportionalAllocation = (totalFrames: number, processes: Process[]): AllocationResult[] => {
   const totalSize = processes.reduce((acc, p) => acc + p.size, 0);
+  if (totalSize === 0) return processes.map(p => ({ processId: p.id, framesAllocated: 0 }));
+
   let totalAllocated = 0;
-  
-  const results = processes.map(p => {
-    const allocated = Math.floor((p.size / totalSize) * totalFrames);
-    totalAllocated += allocated;
+  const fractions = processes.map(p => {
+    const floatVal = (p.size / totalSize) * totalFrames;
+    const floored = Math.floor(floatVal);
+    totalAllocated += floored;
     return {
       processId: p.id,
-      framesAllocated: allocated
+      floored,
+      remainder: floatVal - floored,
+      size: p.size,
+      priority: p.priority
     };
   });
-  
-  // Distribute leftover frames (due to floor) to processes with the largest remainder
+
+  const results = fractions.map(f => ({
+    processId: f.processId,
+    framesAllocated: f.floored
+  }));
+
+  // Distribute leftover frames
   let leftover = totalFrames - totalAllocated;
-  const sortedByRemainder = processes
-    .map((p, i) => ({ 
-      index: i, 
-      remainder: ((p.size / totalSize) * totalFrames) % 1 
-    }))
-    .sort((a, b) => b.remainder - a.remainder);
-    
-  for (let i = 0; i < leftover; i++) {
-    results[sortedByRemainder[i].index].framesAllocated += 1;
+  if (leftover > 0) {
+    const sortedForLeftover = [...fractions].sort((a, b) => {
+      if (Math.abs(b.remainder - a.remainder) > 0.000001) return b.remainder - a.remainder;
+      if (b.size !== a.size) return b.size - a.size; // Tie-break 1: larger size
+      return b.priority - a.priority; // Tie-break 2: higher priority
+    });
+
+    for (let i = 0; i < leftover; i++) {
+      const target = sortedForLeftover[i % sortedForLeftover.length];
+      const resultIdx = results.findIndex(r => r.processId === target.processId);
+      results[resultIdx].framesAllocated += 1;
+    }
   }
-  
+
   return results;
 };
 
 /**
- * Priority-based Allocation: Frames distributed based on process priority.
- * Assuming higher priority value = higher importance.
+ * Priority-based Allocation: Same logic as proportional but based on priority weights.
  */
 export const priorityAllocation = (totalFrames: number, processes: Process[]): AllocationResult[] => {
   const totalPriority = processes.reduce((acc, p) => acc + p.priority, 0);
+  if (totalPriority === 0) return processes.map(p => ({ processId: p.id, framesAllocated: 0 }));
+
   let totalAllocated = 0;
-  
-  const results = processes.map(p => {
-    const allocated = Math.floor((p.priority / totalPriority) * totalFrames);
-    totalAllocated += allocated;
+  const fractions = processes.map(p => {
+    const floatVal = (p.priority / totalPriority) * totalFrames;
+    const floored = Math.floor(floatVal);
+    totalAllocated += floored;
     return {
       processId: p.id,
-      framesAllocated: allocated
+      floored,
+      remainder: floatVal - floored,
+      size: p.size,
+      priority: p.priority
     };
   });
-  
+
+  const results = fractions.map(f => ({
+    processId: f.processId,
+    framesAllocated: f.floored
+  }));
+
   let leftover = totalFrames - totalAllocated;
-  const sortedByRemainder = processes
-    .map((p, i) => ({ 
-      index: i, 
-      remainder: ((p.priority / totalPriority) * totalFrames) % 1 
-    }))
-    .sort((a, b) => b.remainder - a.remainder);
-    
-  for (let i = 0; i < leftover; i++) {
-    results[sortedByRemainder[i].index].framesAllocated += 1;
+  if (leftover > 0) {
+    const sortedForLeftover = [...fractions].sort((a, b) => {
+      if (Math.abs(b.remainder - a.remainder) > 0.000001) return b.remainder - a.remainder;
+      if (b.priority !== a.priority) return b.priority - a.priority; // Tie-break 1: higher priority
+      return b.size - a.size; // Tie-break 2: larger size
+    });
+
+    for (let i = 0; i < leftover; i++) {
+      const target = sortedForLeftover[i % sortedForLeftover.length];
+      const resultIdx = results.findIndex(r => r.processId === target.processId);
+      results[resultIdx].framesAllocated += 1;
+    }
   }
-  
+
   return results;
 };
 
 /**
- * Dynamic / Working Set: Simplified version where frames are adjusted based on working set size (WSS).
- * WSS is the number of distinct pages referenced in the most recent 'window' of time.
+ * Global Allocation View: Any process can use any frame.
+ * Effectively returns 0 allocation for all as they all share the same pool.
  */
-export const workingSetAllocation = (
-  totalFrames: number, 
-  processes: Process[], 
-  pageReferences: { processId: string; pageNumber: number }[],
-  windowSize: number = 10
-): AllocationResult[] => {
-  // Calculate WSS for each process based on the most recent references
-  const wssMap: Record<string, Set<number>> = {};
-  processes.forEach(p => wssMap[p.id] = new Set());
-  
-  const recentRefs = pageReferences.slice(-windowSize);
-  recentRefs.forEach(ref => {
-    if (wssMap[ref.processId]) {
-      wssMap[ref.processId].add(ref.pageNumber);
-    }
-  });
-  
-  const totalWss = Object.values(wssMap).reduce((acc, set) => acc + (set.size || 1), 0); // At least 1 frame per process
-  
-  let totalAllocated = 0;
-  const results = processes.map(p => {
-    const wss = Math.max(1, wssMap[p.id].size);
-    const allocated = Math.floor((wss / totalWss) * totalFrames);
-    totalAllocated += allocated;
-    return {
-      processId: p.id,
-      framesAllocated: allocated
-    };
-  });
-  
-  // Leftover distribution
-  let leftover = totalFrames - totalAllocated;
-  if (leftover > 0) {
-    // Give leftover to processes with largest WSS
-    const sortedByWss = processes
-      .map((p, i) => ({ index: i, wss: Math.max(1, wssMap[p.id].size) }))
-      .sort((a, b) => b.wss - a.wss);
-      
-    for (let i = 0; i < leftover; i++) {
-      results[sortedByWss[i % processes.length].index].framesAllocated += 1;
-    }
-  }
-  
-  return results;
+export const globalAllocation = (totalFrames: number, processes: Process[]): AllocationResult[] => {
+  return processes.map(p => ({
+    processId: p.id,
+    framesAllocated: 0 // Handled by global replacement scope
+  }));
 };

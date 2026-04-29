@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Info, Volume2, VolumeX } from 'lucide-react';
+import { Info, Volume2, VolumeX, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface ExplanationPanelProps {
@@ -24,16 +24,19 @@ const ExplanationPanel: React.FC<ExplanationPanelProps> = ({
   }, [explanation]);
 
   return (
-    <div className="glass-card p-6 flex flex-col h-full overflow-hidden">
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <Info className="text-primary-500" size={20} />
-          <h2 className="text-xl font-bold text-slate-800 font-primary">Step Explanation</h2>
+    <div className="glass-card p-6 flex flex-col h-full overflow-hidden border-primary-500/10">
+      <div className="flex items-center justify-between mb-5">
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-primary-500/10 text-primary-500 rounded-xl">
+            <Info size={20} />
+          </div>
+          <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100 font-primary">Step Details</h2>
         </div>
         
         <button 
           onClick={onToggleVoice}
-          className={`p-2 rounded-full transition-all ${isVoiceEnabled ? 'bg-primary-100 text-primary-600' : 'bg-slate-100 text-slate-400'}`}
+          title={isVoiceEnabled ? "Disable Text-to-Speech" : "Enable Text-to-Speech"}
+          className={`p-2.5 rounded-xl transition-all shadow-sm ${isVoiceEnabled ? 'bg-primary-100 dark:bg-primary-900/40 text-primary-600 dark:text-primary-400' : 'bg-slate-100 dark:bg-slate-800 text-slate-400'}`}
         >
           {isVoiceEnabled ? <Volume2 size={20} /> : <VolumeX size={20} />}
         </button>
@@ -46,23 +49,34 @@ const ExplanationPanel: React.FC<ExplanationPanelProps> = ({
         <AnimatePresence mode="popLayout">
           <motion.div
             key={step}
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-            className="p-4 bg-primary-50 border-l-4 border-primary-500 rounded-r-lg"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            className="p-5 bg-primary-50/50 dark:bg-primary-900/10 border border-primary-100 dark:border-primary-800/30 rounded-2xl relative overflow-hidden"
           >
-            <div className="text-xs font-bold text-primary-600 uppercase mb-1">Step {step}</div>
-            <p className="text-slate-700 leading-relaxed font-medium">
-              {explanation || "Welcome! Configure the simulation and press Start to begin."}
+            <div className="absolute top-0 right-0 p-3 opacity-10">
+              <Sparkles size={40} className="text-primary-500" />
+            </div>
+            
+            <div className="flex items-center gap-2 mb-2">
+              <span className="px-2 py-0.5 bg-primary-600 text-[10px] font-black text-white rounded-md uppercase tracking-tighter">Step {step}</span>
+              <div className="h-px flex-1 bg-primary-200/30 dark:bg-primary-800/20"></div>
+            </div>
+            
+            <p className="text-slate-700 dark:text-slate-300 leading-relaxed font-semibold text-sm">
+              {explanation || "Ready to begin. Configure your simulation parameters and press 'Start' to see the frame allocation policy in action."}
             </p>
           </motion.div>
         </AnimatePresence>
       </div>
       
-      <div className="mt-4 pt-4 border-t border-slate-100">
-        <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Analysis Gem</div>
-        <p className="text-xs text-slate-500 italic mt-1 font-primary">
-          "Proportional allocation reduces page faults for memory-intensive processes by respecting their larger footprint."
+      <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800/50">
+        <div className="flex items-center gap-2 mb-2">
+          <Sparkles size={14} className="text-amber-500" />
+          <span className="text-[10px] text-slate-400 dark:text-slate-500 font-black uppercase tracking-widest">Dynamic Insight</span>
+        </div>
+        <p className="text-xs text-slate-500 dark:text-slate-400 italic leading-relaxed font-medium">
+          "Proper allocation prevents 'Thrashing'—a state where the system spends more time swapping pages than executing instructions."
         </p>
       </div>
     </div>

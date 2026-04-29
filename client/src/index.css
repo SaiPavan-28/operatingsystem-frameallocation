@@ -22,43 +22,80 @@
   --accent: #0ea5e9;
 }
 
+.dark {
+  --bg-primary: #020617;
+  --bg-secondary: #0f172a;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+}
+
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900 transition-colors duration-300;
+    @apply bg-slate-50 text-slate-900 transition-colors duration-500 font-sans antialiased;
+  }
+  
+  .dark body {
+    @apply bg-slate-950 text-slate-100;
   }
 }
 
 @layer components {
   .glass-card {
-    @apply bg-white/80 backdrop-blur-md border border-white/20 shadow-xl rounded-2xl;
+    @apply bg-white/70 backdrop-blur-xl border border-white/20 shadow-[0_8px_32px_0_rgba(31,38,135,0.07)] rounded-3xl transition-all duration-300;
+  }
+  
+  .dark .glass-card {
+    @apply bg-slate-900/40 border-slate-800/50 shadow-[0_8px_32px_0_rgba(0,0,0,0.3)];
   }
   
   .premium-button {
-    @apply px-6 py-2 bg-primary-600 text-white rounded-lg font-medium shadow-lg hover:bg-primary-700 active:scale-95 transition-all duration-200;
+    @apply px-6 py-2.5 bg-primary-600 text-white rounded-2xl font-bold shadow-lg shadow-primary-600/20 hover:bg-primary-700 hover:shadow-primary-700/30 active:scale-95 transition-all duration-200 flex items-center justify-center gap-2;
   }
   
   .input-field {
-    @apply w-full px-4 py-2 bg-slate-100 border-none rounded-lg focus:ring-2 focus:ring-primary-400 outline-none transition-all;
+    @apply w-full px-4 py-3 bg-slate-100/50 border border-slate-200/50 rounded-2xl focus:ring-2 focus:ring-primary-400 focus:bg-white outline-none transition-all text-sm font-medium text-slate-700 placeholder:text-slate-400;
   }
+  
+  .dark .input-field {
+    @apply bg-slate-800/50 border-slate-700/50 text-slate-200 focus:bg-slate-800 focus:ring-primary-500/50;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-slate-300/50 rounded-full hover:bg-slate-400/50;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  @apply bg-slate-700/50 hover:bg-slate-600/50;
 }
 
 /* Animations for memory grid */
 .frame-hit {
-  animation: hit-pulse 0.5s ease-out;
+  animation: hit-pulse 0.5s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .frame-fault {
-  animation: fault-pulse 0.5s ease-out;
+  animation: fault-pulse 0.5s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @keyframes hit-pulse {
-  0% { transform: scale(1); background-color: theme('colors.green.400'); }
+  0% { transform: scale(1); }
   50% { transform: scale(1.05); }
   100% { transform: scale(1); }
 }
 
 @keyframes fault-pulse {
-  0% { transform: scale(1); background-color: theme('colors.red-400'); }
+  0% { transform: scale(1); }
   50% { transform: scale(1.05); }
   100% { transform: scale(1); }
 }
+

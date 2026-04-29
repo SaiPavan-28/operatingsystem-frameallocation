@@ -1,7 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import { equalAllocation, proportionalAllocation, priorityAllocation, workingSetAllocation } from './algorithms';
+import { equalAllocation, proportionalAllocation, priorityAllocation, globalAllocation } from './algorithms';
 import { runSimulation } from './simulationEngine';
 
 dotenv.config();
@@ -17,10 +17,19 @@ app.get('/health', (req, res) => {
 });
 
 app.post('/simulate', (req, res) => {
-  const { totalFrames, processes, pageReferences, algorithm } = req.body;
+  const { 
+    totalFrames, 
+    processes, 
+    pageReferences, 
+    allocationPolicy, 
+    replacementAlgorithm, 
+    replacementScope 
+  } = req.body;
 
   let allocation;
-  switch (algorithm) {
+  let actualScope = replacementScope;
+
+  switch (allocationPolicy) {
     case 'Equal':
       allocation = equalAllocation(totalFrames, processes);
       break;
@@ -30,14 +39,23 @@ app.post('/simulate', (req, res) => {
     case 'Priority':
       allocation = priorityAllocation(totalFrames, processes);
       break;
-    case 'Dynamic':
-      allocation = workingSetAllocation(totalFrames, processes, pageReferences);
+    case 'Global':
+      allocation = globalAllocation(totalFrames, processes);
+      actualScope = 'Global';
       break;
     default:
-      return res.status(400).json({ error: 'Invalid algorithm' });
+      allocation = equalAllocation(totalFrames, processes);
   }
 
-  const result = runSimulation(totalFrames, processes, allocation, pageReferences);
+  const result = runSimulation(
+    totalFrames, 
+    processes, 
+    allocation, 
+    pageReferences, 
+    replacementAlgorithm, 
+    actualScope
+  );
+  
   res.json({
     allocation,
     ...result
